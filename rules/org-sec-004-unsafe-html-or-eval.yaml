@@ -1,0 +1,36 @@
+rules:
+  - id: org-sec-004-unsafe-html-or-eval
+    message: >-
+      Raw HTML or dynamic code is rendered or evaluated. ORG-SEC-004 allows this only for content
+      that never contains user input, with a reviewed exception; otherwise render text or sanitize.
+    severity: WARNING
+    languages: [javascript, typescript]
+    pattern-either:
+      - pattern: <$EL dangerouslySetInnerHTML={...} />
+      - pattern: <$EL dangerouslySetInnerHTML={...}>...</$EL>
+      - pattern: eval($X)
+      - pattern: new Function(...)
+      - pattern: $E.innerHTML = $X
+    metadata:
+      policy_id: ORG-SEC-004
+      controls: [SOC2-CC8.1, ISO27001-A.8.28]
+      severity: medium
+      cwe: CWE-79
+      blocking: false
+      rationale: Untrusted data reaching HTML or eval runs attacker code in the user's browser.
+  - id: org-sec-004-unsafe-eval-py
+    message: >-
+      eval/exec runs dynamic code. ORG-SEC-004 forbids it on any data that can come from outside
+      the process; parse the data (json, ast.literal_eval) instead.
+    severity: WARNING
+    languages: [python]
+    pattern-either:
+      - pattern: eval($X)
+      - pattern: exec($X)
+    metadata:
+      policy_id: ORG-SEC-004
+      controls: [SOC2-CC8.1, ISO27001-A.8.28]
+      severity: medium
+      cwe: CWE-95
+      blocking: false
+      rationale: Evaluating outside data runs attacker code on the server.

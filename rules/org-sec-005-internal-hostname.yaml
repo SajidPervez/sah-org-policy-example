@@ -1,0 +1,15 @@
+rules:
+  - id: org-sec-005-internal-hostname
+    message: >-
+      An internal hostname is hard-coded. ORG-SEC-005 requires internal endpoints to come from
+      configuration so they are not leaked in public code and can change per environment.
+    severity: INFO
+    languages: [python, javascript, typescript]
+    pattern-regex: (?i)["'`][a-z]*:?/*([a-z0-9-]+\.)+(internal|corp|intranet|lan)\b[^"'`\s]*["'`]
+    metadata:
+      policy_id: ORG-SEC-005
+      controls: [ISO27001-A.8.28]
+      severity: low
+      cwe: CWE-200
+      blocking: false
+      rationale: Internal names in code reveal network layout and break across environments.

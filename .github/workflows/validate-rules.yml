@@ -1,0 +1,41 @@
+# Runs on every change to the policy repository, including pull requests opened by
+# Security Agent Harness when it drafts a rule for an uncovered clause.
+name: validate-rules
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install Semgrep (same version as harness.yaml) and pytest
+        run: pip install --disable-pip-version-check "semgrep==1.189.0" pytest
+      - name: Rules are valid
+        run: semgrep --validate --config rules --metrics=off --disable-version-check
+      - name: Rule tests pass (ruleid / ok annotations)
+        run: semgrep --test rules --metrics=off --disable-version-check
+      - name: Every rule names a policy clause that exists
+        run: |
+          python3 - <<'PY'
+          import re, sys, pathlib
+          sys.path.insert(0, "bin")
+          import coverage
+          clauses = {c.id for c in coverage.parse_clauses(pathlib.Path("."), "policies")}
+          unknown = sorted(coverage.covered_ids(pathlib.Path("."), "rules") - clauses)
+          if unknown:
+              sys.exit(f"rules reference policy ids with no clause in policies/: {', '.join(unknown)}")
+          print(f"{len(clauses)} clauses; every rule's policy_id exists")
+          PY
+      - name: Coverage report
+        run: python3 bin/coverage.py --repo . --out coverage.sarif
+      - name: Script tests
+        run: pytest -q tests

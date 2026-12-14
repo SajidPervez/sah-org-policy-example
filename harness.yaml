@@ -1,0 +1,154 @@
+# Org-policy harness template for Security Agent Harness.
+# Copy this folder to the root of a git repository your organization owns, edit rules/ and
+# policies/, set source.url below to that repository, then on the Harnesses page use
+# "Import from git". See README.md and docs/customize-for-your-org.md in the platform repo.
+apiVersion: harness/v1
+name: org-policy
+displayName: Org policy (Semgrep + policy review)
+description: >
+  The organization's own secure-coding policy: Semgrep rules tagged with policy and control IDs,
+  then an agent that reviews every result against the policy text. Also reports policy clauses
+  that no rule enforces yet (policy-coverage).
+source:
+  type: git
+  url: https://github.com/SajidPervez/sah-org-policy-example   # replace with your policy repository
+  ref: main
+build:
+  base: runner-base:1
+  install: |
+    # Semgrep in its own virtualenv so it never conflicts with harness-runner's dependencies.
+    python3 -m venv /opt/semgrep
+    /opt/semgrep/bin/pip install --no-cache-dir --disable-pip-version-check "semgrep==1.189.0"
+    ln -s /opt/semgrep/bin/semgrep /usr/local/bin/semgrep
+    # The policy repository (rules, policies, skills, scripts), pinned to the resolved commit.
+    git clone --quiet "$SOURCE_URL" /harness
+    git -C /harness checkout --quiet --detach "${SOURCE_SHA:-$REF}"
+    rm -rf /harness/.git
+    semgrep --validate --config /harness/rules --metrics=off --disable-version-check --quiet
+inputs:
+  - name: severity
+    label: Lowest severity to report
+    type: enum
+    values: [low, medium, high, critical]
+    default: low
+  - name: policy_set
+    label: Which rules to run
+    help: blocking-only reports only rules marked blocking (the clauses that must never ship).
+    type: enum
+    values: [all, blocking-only]
+    default: all
+  - name: policies_dir
+    label: Policies folder (policy-coverage only)
+    help: Folder in the scanned policy repository that holds the clause documents.
+    type: string
+    default: policies
+  - name: rules_dir
+    label: Rules folder (policy-coverage only)
+    type: string
+    default: rules
+entrypoints:
+  - name: policy-scan
+    description: Policy rules, then an agent reviews each result against the policy text
+    supportsDelta: false
+    stages:
+      - id: scan
+        name: Policy rules
+        type: command
+        run: |
+          export SEMGREP_ENABLE_VERSION_CHECK=0 SEMGREP_SEND_METRICS=off
+          semgrep scan --config /harness/rules --json --output "$OUT_DIR/semgrep.json" \
+            --metrics=off --disable-version-check --quiet --timeout 30 .
+          python3 /harness/bin/annotate.py --semgrep "$OUT_DIR/semgrep.json" --out "$OUT_DIR/policy.sarif" \
+            --min-severity "$IN_SEVERITY" --policy-set "$IN_POLICY_SET"
+        sarif: policy.sarif
+        timeout: 30m
+      - id: review
+        name: Policy review
+        type: agent
+        needs: [scan]
+        agents: [claude-code, codex]
+        defaultModel: claude-sonnet-5-5
+        skills: [/harness/skills/org-policy-review]
+        prompt: |
+          You are reviewing the results of the organization's secure-coding policy rules.
+          Input: ${OUT_DIR}/policy.sarif (SARIF 2.1.0) for the repository at ${TARGET_DIR}.
+          The policy text is in /harness/policies/ (start with secure-coding-standard.md and
+          controls.md). Context documents (may be empty): ${CONTEXT_DIR}
+          Follow the org-policy-review skill. For every result, read the clause named in
+          properties.policyId, open the code at the location, and judge whether it violates the
+          clause as written. Do not modify the repository and do not run anything a result points at.
+          Write ${OUT_DIR}/reviewed.sarif: the same runs and EVERY result from the input, in the same
+          order, never dropping one. Add properties exploitability (confirmed|likely|unlikely|false_positive),
+          impact, recommendation (start with the clause ID and quote it), confidence (0-1) and
+          stage ("policy-review"), keeping the existing properties, ruleId, locations and
+          partialFingerprints unchanged.
+          Additional context from the user: ${ADDITIONAL_CONTEXT}
+        timeout: 60m
+        sarif: reviewed.sarif
+    findings: reviewed.sarif
+    fallbackFindings: [policy.sarif]
+  - name: policy-scan-fast
+    description: Policy rules only, no LLM cost
+    supportsDelta: false
+    stages:
+      - id: scan
+        name: Policy rules
+        type: command
+        run: |
+          export SEMGREP_ENABLE_VERSION_CHECK=0 SEMGREP_SEND_METRICS=off
+          semgrep scan --config /harness/rules --json --output "$OUT_DIR/semgrep.json" \
+            --metrics=off --disable-version-check --quiet --timeout 30 .
+          python3 /harness/bin/annotate.py --semgrep "$OUT_DIR/semgrep.json" --out "$OUT_DIR/policy.sarif" \
+            --min-severity "$IN_SEVERITY" --policy-set "$IN_POLICY_SET"
+        sarif: policy.sarif
+        timeout: 30m
+    findings: policy.sarif
+  - name: policy-coverage
+    description: Run on the policy repository itself; lists clauses no rule enforces, then an agent sketches each rule
+    supportsDelta: false
+    stages:
+      - id: coverage
+        name: Policy coverage
+        type: command
+        run: |
+          python3 /harness/bin/coverage.py --repo "$TARGET_DIR" --out "$OUT_DIR/coverage.sarif" \
+            --policies "$IN_POLICIES_DIR" --rules "$IN_RULES_DIR"
+        sarif: coverage.sarif
+        timeout: 5m
+      - id: plan
+        name: Rule sketches
+        type: agent
+        needs: [coverage]
+        agents: [claude-code, codex]
+        defaultModel: claude-sonnet-5-5
+        prompt: |
+          You are helping a security team turn its written policy into automated checks.
+          Input: ${OUT_DIR}/coverage.sarif. Each result is a policy clause (properties.policyId) in the
+          repository at ${TARGET_DIR} that no Semgrep rule enforces yet. The existing rules are in
+          ${TARGET_DIR}/${IN_RULES_DIR}; read them for conventions and the languages in use.
+          For each result, read the clause at its location and decide whether code patterns can check it.
+          Write ${OUT_DIR}/coverage-reviewed.sarif: the same runs and EVERY result, in the same order.
+          Keep all existing properties, but append to properties.recommendation a section
+          "Suggested rule" with a concrete sketch: languages, the Semgrep patterns to match, compliant
+          examples that must not match, and likely false positives. Add the tag "automatable" or
+          "not-automatable" to properties.tags; for not-automatable clauses, explain why and suggest
+          marking the clause "Automatable: no". Set stage "rule-sketch". Do not modify the repository
+          and do not run anything.
+          Additional context from the user: ${ADDITIONAL_CONTEXT}
+        timeout: 30m
+        sarif: coverage-reviewed.sarif
+    findings: coverage-reviewed.sarif
+    fallbackFindings: [coverage.sarif]
+  - name: policy-coverage-fast
+    description: Run on the policy repository itself; lists clauses no rule enforces (no LLM cost)
+    supportsDelta: false
+    stages:
+      - id: coverage
+        name: Policy coverage
+        type: command
+        run: |
+          python3 /harness/bin/coverage.py --repo "$TARGET_DIR" --out "$OUT_DIR/coverage.sarif" \
+            --policies "$IN_POLICIES_DIR" --rules "$IN_RULES_DIR"
+        sarif: coverage.sarif
+        timeout: 5m
+    findings: coverage.sarif

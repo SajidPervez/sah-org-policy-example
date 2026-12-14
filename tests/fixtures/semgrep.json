@@ -1,0 +1,179 @@
+{
+ "version": "1.187.0",
+ "results": [
+  {
+   "check_id": "harness.rules.org-sec-001-weak-password-hash",
+   "path": "org-sec-001-weak-password-hash.py",
+   "start": {
+    "line": 4,
+    "col": 10,
+    "offset": 66
+   },
+   "end": {
+    "line": 4,
+    "col": 40,
+    "offset": 96
+   },
+   "extra": {
+    "message": "MD5 or SHA-1 is used. ORG-SEC-001 forbids them for passwords, tokens and integrity checks: use bcrypt/scrypt/argon2 for passwords and SHA-256 or better elsewhere.",
+    "metadata": {
+     "policy_id": "ORG-SEC-001",
+     "controls": [
+      "SOC2-CC6.1",
+      "ISO27001-A.8.24"
+     ],
+     "severity": "high",
+     "cwe": "CWE-328",
+     "blocking": true,
+     "rationale": "Broken hash functions let attackers forge or crack protected values."
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "lines": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "harness.rules.org-sec-001-weak-password-hash",
+   "path": "org-sec-001-weak-password-hash.py",
+   "start": {
+    "line": 7,
+    "col": 10,
+    "offset": 160
+   },
+   "end": {
+    "line": 7,
+    "col": 35,
+    "offset": 185
+   },
+   "extra": {
+    "message": "MD5 or SHA-1 is used. ORG-SEC-001 forbids them for passwords, tokens and integrity checks: use bcrypt/scrypt/argon2 for passwords and SHA-256 or better elsewhere.",
+    "metadata": {
+     "policy_id": "ORG-SEC-001",
+     "controls": [
+      "SOC2-CC6.1",
+      "ISO27001-A.8.24"
+     ],
+     "severity": "high",
+     "cwe": "CWE-328",
+     "blocking": true,
+     "rationale": "Broken hash functions let attackers forge or crack protected values."
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "lines": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "harness.rules.org-sec-003-hardcoded-secret",
+   "path": "org-sec-003-hardcoded-secret.py",
+   "start": {
+    "line": 4,
+    "col": 1,
+    "offset": 50
+   },
+   "end": {
+    "line": 4,
+    "col": 33,
+    "offset": 82
+   },
+   "extra": {
+    "message": "A credential looks hard-coded. ORG-SEC-003 requires secrets to come from the secret manager or the environment, never from source code.",
+    "metadata": {
+     "policy_id": "ORG-SEC-003",
+     "controls": [
+      "SOC2-CC6.1",
+      "ISO27001-A.5.17"
+     ],
+     "severity": "high",
+     "cwe": "CWE-798",
+     "blocking": true,
+     "secret": true,
+     "rationale": "Secrets in source end up in every clone, backup and CI log."
+    },
+    "severity": "ERROR",
+    "fingerprint": "requires login",
+    "lines": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "harness.rules.org-sec-004-unsafe-html-or-eval",
+   "path": "org-sec-004-unsafe-html-or-eval.jsx",
+   "start": {
+    "line": 3,
+    "col": 15,
+    "offset": 97
+   },
+   "end": {
+    "line": 3,
+    "col": 69,
+    "offset": 151
+   },
+   "extra": {
+    "message": "Raw HTML or dynamic code is rendered or evaluated. ORG-SEC-004 allows this only for content that never contains user input, with a reviewed exception; otherwise render text or sanitize.",
+    "metadata": {
+     "policy_id": "ORG-SEC-004",
+     "controls": [
+      "SOC2-CC8.1",
+      "ISO27001-A.8.28"
+     ],
+     "severity": "medium",
+     "cwe": "CWE-79",
+     "blocking": false,
+     "rationale": "Untrusted data reaching HTML or eval runs attacker code in the user's browser."
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "lines": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  },
+  {
+   "check_id": "harness.rules.org-sec-004-unsafe-html-or-eval",
+   "path": "org-sec-004-unsafe-html-or-eval.jsx",
+   "start": {
+    "line": 10,
+    "col": 16,
+    "offset": 319
+   },
+   "end": {
+    "line": 10,
+    "col": 36,
+    "offset": 339
+   },
+   "extra": {
+    "message": "Raw HTML or dynamic code is rendered or evaluated. ORG-SEC-004 allows this only for content that never contains user input, with a reviewed exception; otherwise render text or sanitize.",
+    "metadata": {
+     "policy_id": "ORG-SEC-004",
+     "controls": [
+      "SOC2-CC8.1",
+      "ISO27001-A.8.28"
+     ],
+     "severity": "medium",
+     "cwe": "CWE-79",
+     "blocking": false,
+     "rationale": "Untrusted data reaching HTML or eval runs attacker code in the user's browser."
+    },
+    "severity": "WARNING",
+    "fingerprint": "requires login",
+    "lines": "requires login",
+    "validation_state": "NO_VALIDATOR",
+    "engine_kind": "OSS"
+   }
+  }
+ ],
+ "errors": [],
+ "paths": {
+  "scanned": [
+   "org-sec-001-weak-password-hash.py",
+   "org-sec-003-hardcoded-secret.py",
+   "org-sec-004-unsafe-html-or-eval.jsx"
+  ]
+ }
+}

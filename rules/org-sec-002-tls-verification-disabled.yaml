@@ -1,0 +1,34 @@
+rules:
+  - id: org-sec-002-tls-verification-disabled
+    message: >-
+      TLS certificate verification is turned off. ORG-SEC-002 requires verified TLS for every
+      outbound connection; trust the internal CA bundle instead of disabling checks.
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern: requests.$METHOD(..., verify=False, ...)
+      - pattern: httpx.$METHOD(..., verify=False, ...)
+      - pattern: ssl._create_unverified_context(...)
+    metadata:
+      policy_id: ORG-SEC-002
+      controls: [SOC2-CC6.7, ISO27001-A.8.20]
+      severity: high
+      cwe: CWE-295
+      blocking: true
+      rationale: Without certificate checks any network attacker can read and change the traffic.
+  - id: org-sec-002-tls-verification-disabled-js
+    message: >-
+      TLS certificate verification is turned off. ORG-SEC-002 requires verified TLS for every
+      outbound connection; trust the internal CA bundle instead of disabling checks.
+    severity: ERROR
+    languages: [javascript, typescript]
+    pattern-either:
+      - pattern: "{..., rejectUnauthorized: false, ...}"
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+    metadata:
+      policy_id: ORG-SEC-002
+      controls: [SOC2-CC6.7, ISO27001-A.8.20]
+      severity: high
+      cwe: CWE-295
+      blocking: true
+      rationale: Without certificate checks any network attacker can read and change the traffic.
