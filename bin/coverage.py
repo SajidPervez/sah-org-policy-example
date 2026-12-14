@@ -145,7 +145,9 @@ def recommendation(c: Clause, rules_dir: str) -> str:
             "     rationale: <one sentence: why the clause exists>",
             "   ```",
             "   Match the clause's intent narrowly (low false-positive rate); cover the languages this "
-            "organization uses (see the existing rules).",
+            "organization uses (see the existing rules). Quote every pattern that contains `{`, `:`, `#` or "
+            "`[` (single quotes, or a `pattern: |` block): unquoted, they are invalid YAML. Prefer one rule "
+            "per language family when a pattern only parses in some languages.",
             f"2. Add test files next to it with the same name (`{rules_dir}/{stem}.py`, `.js`, `.ts`, ...): "
             f"put `# ruleid: <rule id>` (or `// ruleid:`) on the line above each violating example and "
             "`ok: <rule id>` above each compliant one. CI runs `semgrep --test` on them.",
@@ -164,7 +166,7 @@ def to_sarif(clauses: list[Clause], covered: set[str], rules_dir: str) -> dict:
             {
                 "ruleId": "policy.uncovered",
                 "level": "warning",
-                "message": {"text": f"Policy {c.id} ({c.title}) is not enforced by any rule."},
+                "message": {"text": f"Policy {c.id} ({c.title}) is not enforced by any rule"},
                 "locations": [
                     {
                         "physicalLocation": {
@@ -194,18 +196,9 @@ def to_sarif(clauses: list[Clause], covered: set[str], rules_dir: str) -> dict:
                 "tool": {
                     "driver": {
                         "name": "org-policy-coverage",
-                        "rules": [
-                            {
-                                "id": "policy.uncovered",
-                                "name": "policy-uncovered",
-                                "shortDescription": {"text": "Policy clause is not enforced by any rule"},
-                                "fullDescription": {
-                                    "text": "A clause in the policy documents has no Semgrep rule whose "
-                                    "metadata.policy_id names it."
-                                },
-                                "properties": {"tags": ["org-policy", "coverage-gap"]},
-                            }
-                        ],
+                        # No rule descriptors: the platform then titles each finding with its
+                        # message, which names the clause ("Policy ORG-SEC-006 (...) is not enforced").
+                        "rules": [],
                     }
                 },
                 "results": results,
