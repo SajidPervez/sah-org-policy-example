@@ -164,7 +164,7 @@ def to_sarif(clauses: list[Clause], covered: set[str], rules_dir: str) -> dict:
             {
                 "ruleId": "policy.uncovered",
                 "level": "warning",
-                "message": {"text": f"Policy {c.id} ({c.title}) is not enforced by any rule."},
+                "message": {"text": f"Policy {c.id} ({c.title}) is not enforced by any rule"},
                 "locations": [
                     {
                         "physicalLocation": {
@@ -194,18 +194,9 @@ def to_sarif(clauses: list[Clause], covered: set[str], rules_dir: str) -> dict:
                 "tool": {
                     "driver": {
                         "name": "org-policy-coverage",
-                        "rules": [
-                            {
-                                "id": "policy.uncovered",
-                                "name": "policy-uncovered",
-                                "shortDescription": {"text": "Policy clause is not enforced by any rule"},
-                                "fullDescription": {
-                                    "text": "A clause in the policy documents has no Semgrep rule whose "
-                                    "metadata.policy_id names it."
-                                },
-                                "properties": {"tags": ["org-policy", "coverage-gap"]},
-                            }
-                        ],
+                        # No rule descriptors: the platform then titles each finding with its
+                        # message, which names the clause ("Policy ORG-SEC-006 (...) is not enforced").
+                        "rules": [],
                     }
                 },
                 "results": results,

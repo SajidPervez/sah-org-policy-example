@@ -88,3 +88,11 @@ def test_relative_repo_path_works(monkeypatch):
     clauses = coverage.parse_clauses(Path("."), "policies")
     assert clauses[0].path == "policies/secure-coding-standard.md"
     assert coverage.covered_ids(Path("."), "rules")
+
+
+def test_finding_title_names_the_clause(tmp_path):
+    out = tmp_path / "c.sarif"
+    coverage.main(["--repo", str(TEMPLATE), "--out", str(out)])
+    run = json.loads(out.read_text())["runs"][0]
+    assert run["tool"]["driver"]["rules"] == []  # title falls back to the message
+    assert run["results"][0]["message"]["text"] == "Policy ORG-SEC-006 (Never log personal data) is not enforced by any rule"
