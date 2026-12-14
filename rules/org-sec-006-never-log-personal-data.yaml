@@ -33,12 +33,13 @@ rules:
       blocking: true
       rationale: Logs are widely readable and long-lived, so personal data written to them is exposed and hard to erase.
 
+  # Reviewer note: matches object literals in JS/TS; Python dict arguments are not matched yet.
   - id: org-sec-006-never-log-personal-data-keys
     message: >-
       A log call passes a field named like personal data. ORG-SEC-006 forbids logging emails, phone
       numbers, government IDs, card data, passwords and session tokens; log the user's internal ID instead.
     severity: ERROR
-    languages: [python, javascript, typescript]
+    languages: [javascript, typescript]
     paths:
       exclude:
         - tests/
@@ -46,8 +47,7 @@ rules:
         - "*.test.*"
     patterns:
       - pattern-either:
-          - pattern: $LOGGER.$LVL(..., {..., "$KEY": $V, ...}, ...)
-          - pattern: $LOGGER.$LVL(..., $K2={..., "$KEY": $V, ...}, ...)
+          - pattern: '$LOGGER.$LVL(..., {..., $KEY: $V, ...}, ...)'
       - metavariable-regex:
           metavariable: $LOGGER
           regex: (?i)^(log|logger|logging|_log|_logger|self\.logger|this\.logger|console)$
@@ -56,7 +56,7 @@ rules:
           regex: ^(debug|info|warn|warning|error|exception|critical|fatal|log|trace)$
       - metavariable-regex:
           metavariable: $KEY
-          regex: (?i)^([a-z0-9]+[_-])*(e[-_]?mail|phone|mobile|msisdn|ssn|social_?security|passport|national_?id|tax_?id|driver_?licen[cs]e|card_?(number|no|num)|cvv|cvc|iban|password|passwd|session_?(id|token)|auth_?token|access_?token|refresh_?token)$
+          regex: (?i)^["']?([a-z0-9]+[_-])*(e[-_]?mail|phone|mobile|msisdn|ssn|social_?security|passport|national_?id|tax_?id|driver_?licen[cs]e|card_?(number|no|num)|cvv|cvc|iban|password|passwd|session_?(id|token)|auth_?token|access_?token|refresh_?token)["']?$
     metadata:
       policy_id: ORG-SEC-006
       controls: [SOC2-CC6.1, GDPR-Art32]

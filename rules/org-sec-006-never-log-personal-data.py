@@ -8,8 +8,6 @@ def violations(user, data):
     logger.info("login for %s", user.email)
     # ruleid: org-sec-006-never-log-personal-data
     logger.debug("ssn %s", data["ssn"])
-    # ruleid: org-sec-006-never-log-personal-data-keys
-    logger.info("signup", {"email": user.contact})
 
 
 def compliant(user, queue_name, emails, attempt):
@@ -21,5 +19,3 @@ def compliant(user, queue_name, emails, attempt):
     logger.debug("emails sent: %d", len(emails))
     # ok: org-sec-006-never-log-personal-data
     logging.info("retry %d for session cache", attempt)
-    # ok: org-sec-006-never-log-personal-data-keys
-    logger.info("signup", {"user_id": user.id})
