@@ -32,7 +32,9 @@ clause and the compliance controls it enforces.
    ```
 4. Set `source.url` in `harness.yaml` to your repository and push.
 5. In SAH: **Harnesses → Add harness → Import from git** with your repository URL. SAH builds the
-   image from source (Semgrep plus this repo at the exact commit) and pins it.
+   image from source (Semgrep plus this repo at the exact commit) and pins it. The repository can
+   be **private**: SAH fetches it with its read-only GitHub credential (GitHub App installed on the
+   repository, or the integration token) and passes it to the build as `$SOURCE_DIR`.
 6. **New assessment** → harness *Org policy* → `policy-scan` (rules plus AI policy review) or
    `policy-scan-fast` (rules only, no LLM cost) → your application repositories. Keep your
    safe-anything assessments: both harnesses report into the same Findings inventory.

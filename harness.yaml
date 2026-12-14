@@ -20,10 +20,16 @@ build:
     python3 -m venv /opt/semgrep
     /opt/semgrep/bin/pip install --no-cache-dir --disable-pip-version-check "semgrep==1.189.0"
     ln -s /opt/semgrep/bin/semgrep /usr/local/bin/semgrep
-    # The policy repository (rules, policies, skills, scripts), pinned to the resolved commit.
-    git clone --quiet "$SOURCE_URL" /harness
-    git -C /harness checkout --quiet --detach "${SOURCE_SHA:-$REF}"
-    rm -rf /harness/.git
+    # The policy repository (rules, policies, skills, scripts) at the pinned commit. The platform
+    # fetches GitHub sources itself with its read-only credential ($SOURCE_DIR), so private
+    # policy repositories build without a token here; otherwise clone (public repositories).
+    if [ -n "${SOURCE_DIR:-}" ]; then
+      cp -a "$SOURCE_DIR" /harness
+    else
+      git clone --quiet "$SOURCE_URL" /harness
+      git -C /harness checkout --quiet --detach "${SOURCE_SHA:-$REF}"
+      rm -rf /harness/.git
+    fi
     semgrep --validate --config /harness/rules --metrics=off --disable-version-check --quiet
 inputs:
   - name: severity
